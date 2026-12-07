@@ -1,54 +1,110 @@
-# Eye-Shield for Windows
+# Veil Engine
 
-> Windows 屏幕防窥工具。抓屏后做高斯模糊与互补色棋盘格合成，再以分层窗口覆盖到屏幕上。近处看是正常画面，远处看是模糊画面。
-> 这是依据论文描述独立实现的版本，没有使用论文作者发布的代码。
+> A real-time GPU filter engine for the Windows desktop. Captures the screen, runs HLSL compute shaders on it, and composites the result back through a transparent overlay window.
 
-## 状态
+Veil Engine is built around a general-purpose filter pipeline. Screen protection is one filter shipped with it, not the whole product.
 
-个人使用与内部研究阶段。当前只在本机 Windows 11 上验证过。
+This is an independent implementation. It does not use any code released by the original authors.
 
-## 专利风险提示
+## Status
 
-算法思想来自 USENIX Security 2023 论文《Eye-Shield: Real-Time Protection of Mobile Device Screen Information from Shoulder Surfing》。
-该算法可能落入密歇根大学已授权专利 US 12,792,787 B2 的权利要求范围。
-本仓库不包含专利有效性判断，也不构成法律意见。公开分发或商业使用前，请自行做专利自由实施分析，或联系密歇根大学技术转移部门取得许可。
+Early-stage and experimental. Verified on Windows 11 only.
 
-## 构建
+## Features
 
-需要 Rust 1.85 以上、Windows 10 以上、带 D3D11 的显卡。
+- **Real-time GPU pipeline.** Desktop capture, HLSL compute shaders, and overlay compositing run every frame on the GPU.
+- **Pluggable filter architecture.** Filters are declared as bit flags in a TOML file and hot-reload every second.
+- **Service mode.** An optional Windows service keeps the overlay alive across reboots and binds it to a Job Object so it never outlives the service.
+- **Capture-safe.** The overlay window sets `WDA_EXCLUDEFROMCAPTURE`, so screen recorders and screen shares do not pick it up.
+- **Shader precompilation.** Shaders can be compiled to DXBC ahead of time with `--precompile` for distribution.
+
+## Built-in Filters
+
+| Filter | Effect |
+|---|---|
+| Brightness | Multiply the captured frame by a level between 0.05 and 1.0. |
+| Blur | Separable Gaussian blur with a configurable sigma. |
+| Checkerboard | Alternating checkerboard cells with configurable grid size. |
+| Pixel | Ordered dithering with a configurable block size. |
+
+Filters combine. Any subset can be enabled at the same time.
+
+## Build
+
+Requires Rust 1.85 or newer, Windows 10 or newer, and a GPU with D3D11 support.
 
 ```powershell
 cargo build --release
 ```
 
-产物是 `target/release/eyeshield_native.exe` 与 `target/release/eyeshield_service.exe`。
+This produces two binaries:
 
-## 运行方式
+- `target/release/eyeshield_native.exe` — the overlay process.
+- `target/release/eyeshield_service.exe` — the Windows service wrapper.
 
-覆盖层程序直接运行 `eyeshield_native.exe`。服务由 `eyeshield_service.exe` 安装后提供开机自启与进程监管。
-服务安装脚本位于部署目录的 `install-service.ps1`，需要管理员权限运行。
+## Run
 
-## 配置
+Start the overlay directly:
 
-运行时配置在 `%LOCALAPPDATA%\EyeShield\config.toml`。程序每秒检查一次文件修改时间，改动后自动热重载。
-配置项说明见仓库内的 `docs` 目录。
+```powershell
+.\target\release\eyeshield_native.exe
+```
 
-## 热键
+Or install the service for auto-start and supervision:
 
-- `Ctrl+Alt+F`：切换防窥效果开启或关闭。
-- `Ctrl+Alt+B`：切换亮度档位。
-- `Ctrl+Alt+Q`：退出覆盖层程序。
+```powershell
+powershell -Verb RunAs -File install-service.ps1
+```
 
-## 日志
+The install script lives in the deployment directory and requires elevated (Administrator) privileges.
 
-覆盖层日志写在 `%LOCALAPPDATA%\EyeShield\overlay.log`。
+## Configuration
 
-## 许可证
+Runtime configuration lives at `%LOCALAPPDATA%\EyeShield\config.toml`. The overlay polls the file every second and hot-reloads on change without a restart.
 
-本项目采用 Apache-2.0 许可证，见 `LICENSE`。
-注意本项目的算法实现涉及前述专利风险，许可证不提供专利授权，也不免除使用者自行评估专利的义务。
+```toml
+[brightness]
+enabled = true
+level = 0.66
 
-## 引用
+[blur]
+enabled = false
+sigma = 8
+
+[checkerboard]
+enabled = false
+grid = 1
+
+[pixel]
+enabled = false
+size = 2
+```
+
+## Hotkeys
+
+- `Ctrl+Alt+F` — toggle all filters on or off.
+- `Ctrl+Alt+B` — cycle brightness presets.
+- `Ctrl+Alt+Q` — exit the overlay.
+
+## Logging
+
+The overlay writes to `%LOCALAPPDATA%\EyeShield\overlay.log`. The log rotates at 2 MB.
+
+## Anti-Shoulder-Surfing Filter
+
+Veil Engine ships a screen-protection filter based on the Eye-Shield algorithm. The idea is to add a carefully crafted pattern to the screen so that a viewer sitting close sees a normal image, while a viewer farther away sees a blurred version.
+
+The implementation captures each frame, blurs it into a target, and composites the two through a checkerboard mask. Cells in one phase show the original pixel; cells in the other phase show a value derived from both the original and the blurred target. At close range the eye resolves individual cells and reads the original image. At longer range the cells average together and the viewer sees only the blurred target.
+
+This filter is off by default. Enable the `checkerboard` and `blur` filters in the config file to turn it on.
+
+## License
+
+This project is licensed under Apache-2.0. See `LICENSE`.
+
+## References
+
+The anti-shoulder-surfing filter is based on the following publication. The algorithm described there may fall within the claims of US Patent 12,792,787 B2, assigned to the University of Michigan. This repository makes no determination of patent validity and provides no legal advice. Before redistributing or using this filter commercially, perform your own freedom-to-operate analysis or contact the University of Michigan Office of Technology Transfer.
 
 ```bibtex
 @inproceedings{tang2023eyeshield,
