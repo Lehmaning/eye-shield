@@ -1,0 +1,40 @@
+[package]
+name = "eyeshield_native"
+version = "0.4.0"
+edition = "2024"
+description = "Windows Eye-Shield 防窥屏:GPU 实时计算 + 全屏不透明覆盖层"
+
+[[bin]]
+name = "eyeshield_native"
+path = "src/main.rs"
+
+[[bin]]
+name = "eyeshield_service"
+path = "src/service.rs"
+
+[dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_Graphics_Dxgi",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Direct3D",
+    "Win32_Graphics_Direct3D11",
+    "Win32_UI_WindowsAndMessaging",
+    "Win32_Graphics_Gdi",
+    "Win32_System_LibraryLoader",
+    "Win32_Graphics_Direct3D_Fxc",
+    "Win32_System_Threading",
+    "Win32_System_WinRT",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_HiDpi",
+    "Win32_System_RemoteDesktop",
+    "Win32_Security",
+    "Win32_System_Environment",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_JobObjects",
+] }
+windows-service = "0.8"
+image = { version = "0.25", default-features = false, features = ["png"] }
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
