@@ -56,7 +56,7 @@ impl Overlay {
     ) -> Result<Self> {
         unsafe {
             let hinst = GetModuleHandleW(None)?;
-            let cls_name = w!("EyeShieldOverlayClass");
+            let cls_name = w!("PingfengOverlayClass");
             let wc = WNDCLASSEXW {
                 cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
                 style: WNDCLASS_STYLES(0),

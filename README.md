@@ -1,8 +1,8 @@
-# Veil Engine
+# Pingfeng (屏风)
 
 > A real-time GPU filter engine for the Windows desktop. Captures the screen, runs HLSL compute shaders on it, and composites the result back through a transparent overlay window.
 
-Veil Engine is built around a general-purpose filter pipeline. Screen protection is one filter shipped with it, not the whole product.
+Pingfeng is the Chinese folding screen: a piece of furniture placed between a person and the room to block sightlines. The name carries the same idea as this project. The engine itself is general-purpose; screen protection is one filter it ships with, not the whole product.
 
 This is an independent implementation. It does not use any code released by the original authors.
 
@@ -39,15 +39,15 @@ cargo build --release
 
 This produces two binaries:
 
-- `target/release/eyeshield_native.exe` — the overlay process.
-- `target/release/eyeshield_service.exe` — the Windows service wrapper.
+- `target/release/pingfeng_native.exe` — the overlay process.
+- `target/release/pingfeng_service.exe` — the Windows service wrapper.
 
 ## Run
 
 Start the overlay directly:
 
 ```powershell
-.\target\release\eyeshield_native.exe
+.\target\release\pingfeng_native.exe
 ```
 
 Or install the service for auto-start and supervision:
@@ -60,7 +60,7 @@ The install script lives in the deployment directory and requires elevated (Admi
 
 ## Configuration
 
-Runtime configuration lives at `%LOCALAPPDATA%\EyeShield\config.toml`. The overlay polls the file every second and hot-reloads on change without a restart.
+Runtime configuration lives at `%LOCALAPPDATA%\Pingfeng\config.toml`. The overlay polls the file every second and hot-reloads on change without a restart.
 
 ```toml
 [brightness]
@@ -88,13 +88,15 @@ size = 2
 
 ## Logging
 
-The overlay writes to `%LOCALAPPDATA%\EyeShield\overlay.log`. The log rotates at 2 MB.
+The overlay writes to `%LOCALAPPDATA%\Pingfeng\overlay.log`. The log rotates at 2 MB.
 
 ## Anti-Shoulder-Surfing Filter
 
-Veil Engine ships a screen-protection filter based on the Eye-Shield algorithm. The idea is to add a carefully crafted pattern to the screen so that a viewer sitting close sees a normal image, while a viewer farther away sees a blurred version.
+Pingfeng ships a screen-protection filter based on the Eye-Shield algorithm. The idea is to add a carefully crafted pattern to the screen so that a viewer sitting close sees a normal image, while a viewer farther away sees a blurred version.
 
 The implementation captures each frame, blurs it into a target, and composites the two through a checkerboard mask. Cells in one phase show the original pixel; cells in the other phase show a value derived from both the original and the blurred target. At close range the eye resolves individual cells and reads the original image. At longer range the cells average together and the viewer sees only the blurred target.
+
+The transition distance depends on the checkerboard cell size and the physical pixel pitch of the display. For a 27-inch 1440p panel, a grid size of 1 gives roughly 0.8 m, 2 gives 1.6 m, 3 gives 2.3 m, and 4 gives 3.1 m.
 
 This filter is off by default. Enable the `checkerboard` and `blur` filters in the config file to turn it on.
 

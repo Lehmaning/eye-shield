@@ -1,9 +1,9 @@
 //! 效果配置：只保存开关和参数，不包含任何算法公式。
-//! 文件位置：%LOCALAPPDATA%/EyeShield/config.toml
+//! 文件位置：%LOCALAPPDATA%/Pingfeng/config.toml
 //! 启动时读取（不存在则写入默认值），运行中每帧检查修改时间实现热重载。
 use serde::Deserialize;
 
-pub const CONFIG_DIR_NAME: &str = "EyeShield";
+pub const CONFIG_DIR_NAME: &str = "Pingfeng";
 pub const CONFIG_FILE_NAME: &str = "config.toml";
 
 #[derive(Debug, Clone, Deserialize)]

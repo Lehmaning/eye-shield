@@ -1,15 +1,15 @@
 [package]
-name = "eyeshield_native"
-version = "0.4.0"
+name = "pingfeng"
+version = "0.6.0"
 edition = "2024"
-description = "Windows Eye-Shield 防窥屏:GPU 实时计算 + 全屏不透明覆盖层"
+description = "Pingfeng: real-time GPU filter engine for the Windows desktop"
 
 [[bin]]
-name = "eyeshield_native"
+name = "pingfeng_native"
 path = "src/main.rs"
 
 [[bin]]
-name = "eyeshield_service"
+name = "pingfeng_service"
 path = "src/service.rs"
 
 [dependencies]

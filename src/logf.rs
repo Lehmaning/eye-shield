@@ -1,4 +1,4 @@
-//! 简单文件日志:GUI 子系统的程序没有控制台,所有诊断信息写入 %LOCALAPPDATA%\EyeShield\overlay.log
+//! 简单文件日志:GUI 子系统的程序没有控制台,所有诊断信息写入 %LOCALAPPDATA%\Pingfeng\overlay.log
 //! 单个日志文件超过 2MB 时截断保留最近内容。
 use std::fs::{File, OpenOptions};
 use std::io::Write;
@@ -13,7 +13,7 @@ pub fn log_path() -> PathBuf {
     let base = std::env::var("LOCALAPPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|_| std::env::temp_dir());
-    base.join("EyeShield").join("overlay.log")
+    base.join("Pingfeng").join("overlay.log")
 }
 
 pub fn init() {

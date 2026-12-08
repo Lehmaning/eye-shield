@@ -6,7 +6,7 @@
 //!   3. protect.cs：棋盘格互补色 / 黑白抖动网点 / 直通，由 flags 运行时选择（Algorithm 1）
 //!   4. 整屏合成结果写入置顶不透明覆盖层（overlay.rs，WDA_EXCLUDEFROMCAPTURE 防回授）
 //!
-//! 特效由 %LOCALAPPDATA%\EyeShield\config.toml 控制（只存开关与参数，不含公式）：
+//! 特效由 %LOCALAPPDATA%\Pingfeng\config.toml 控制（只存开关与参数，不含公式）：
 //!   - 棋盘格互补色（需要 blur 开启）
 //!   - 黑白抖动网点（与棋盘格互斥）
 //!   - 整机亮度（热键循环 100%/66%/33%）
@@ -138,7 +138,7 @@ fn run() -> Result<()> {
         crate::logln!("[init] 主屏 {label} ({x},{y} {w}x{h})");
 
         let factory2 = factory.cast::<IDXGIFactory2>()?;
-        let title_buf = "EyeShield\0".encode_utf16().collect::<Vec<u16>>();
+        let title_buf = "Pingfeng\0".encode_utf16().collect::<Vec<u16>>();
         let overlay = Overlay::new(&device, &factory2, x, y, w, h, PCWSTR(title_buf.as_ptr()))?;
         crate::logln!("[init] overlay ok");
 
@@ -338,7 +338,6 @@ fn run() -> Result<()> {
         Ok(())
     }
 }
-
 
 
 

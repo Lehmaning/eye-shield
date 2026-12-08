@@ -1,5 +1,5 @@
 #![windows_subsystem = "windows"]
-//! EyeShieldSvc - Windows 服务：在用户会话中拉起并监管 eyeshield_native.exe 覆盖层。
+//! PingfengSvc - Windows 服务：在用户会话中拉起并监管 pingfeng_native.exe 覆盖层。
 //! 服务本体跑 Session 0（SYSTEM），通过 WTSQueryUserToken + DuplicateTokenEx +
 //! CreateProcessAsUserW 把 GUI 进程创建到活动控制台会话，并用 Job Object 绑定，
 //! 服务停止或崩溃时覆盖层进程随 Job Object 一起被内核终止。
@@ -26,8 +26,8 @@ unsafe extern "system" {
     fn WTSGetActiveConsoleSessionId() -> u32;
 }
 
-const SERVICE_NAME: &str = "EyeShieldSvc";
-const OVERLAY_PROC: &str = "eyeshield_native.exe";
+const SERVICE_NAME: &str = "PingfengSvc";
+const OVERLAY_PROC: &str = "pingfeng_native.exe";
 static STOP: AtomicBool = AtomicBool::new(false);
 
 /// 覆盖层 exe 路径：取服务程序自身所在目录，拼上覆盖层文件名。
@@ -117,7 +117,7 @@ unsafe fn create_job() -> Result<HANDLE> {
     Ok(job)
 }
 
-/// 用 Toolhelp 快照枚举 eyeshield_native.exe 的所有 PID。
+/// 用 Toolhelp 快照枚举 pingfeng_native.exe 的所有 PID。
 unsafe fn overlay_pids() -> Result<Vec<u32>> {
     let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)?;
     if snap == INVALID_HANDLE_VALUE { return Ok(vec![]); }
