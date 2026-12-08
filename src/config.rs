@@ -83,7 +83,7 @@ pub fn config_path() -> std::path::PathBuf {
 pub fn default_toml() -> String {
     let d = AppConfig::default();
     let mut s = String::new();
-    s.push_str("# Eye-Shield 效果配置：只含开关和参数，不含算法公式\n");
+    s.push_str("# Pingfeng 效果配置：只含开关和参数，不含算法公式\n");
     s.push_str("# 修改后保存即可，程序每秒检测一次并自动应用\n");
     s.push_str("\n");
     s.push_str("version = 1\n");

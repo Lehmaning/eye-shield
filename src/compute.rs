@@ -1,4 +1,4 @@
-//! Eye-Shield GPU 计算：可分离高斯模糊(生成模糊目标 targ)+ 数据驱动效果管线。
+//! Pingfeng GPU 计算：可分离高斯模糊(生成模糊目标 targ)+ 数据驱动效果管线。
 //! 效果管线 = Algorithm 1 棋盘格互补色 / 黑白抖动网点 / 直通，由 cbuffer 的 feature flags 运行时分支。
 //! HLSL 默认在运行时用系统 d3dcompiler_47.dll 编译；若存在预编译 DXBC 文件则直接加载。
 use windows::core::*;

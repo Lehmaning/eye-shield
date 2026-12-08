@@ -1,4 +1,4 @@
-// Eye-Shield 高斯模糊(生成模糊目标 targ)
+// Pingfeng 高斯模糊(生成模糊目标 targ)
 // 论文在 sRGB 编码值上直接做模糊与 RMS 平均,这里保持一致
 
 cbuffer BlurParams : register(b0)

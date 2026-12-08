@@ -1,4 +1,4 @@
-//! Eye-Shield 实时屏幕防窥覆盖层（Windows，Direct3D 11 + 计算着色器）。
+//! Pingfeng 实时屏幕滤镜覆盖层（Windows，Direct3D 11 + 计算着色器）。
 //!
 //! 管线（全 GPU，CPU 只做 GDI 抓屏）：
 //!   1. GDI BitBlt 抓整屏到 DIB 缓冲（capture.rs），上传纹理

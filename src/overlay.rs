@@ -1,4 +1,4 @@
-//! Eye-Shield 覆盖层:全屏置顶、点击穿透的不透明窗口。
+//! Pingfeng 覆盖层:全屏置顶、点击穿透的不透明窗口。
 //! 说明:HWND 交换链只支持不透明模式(DXGI_ALPHA_MODE_IGNORE),逐像素透明必须走
 //! DirectComposition 或 UpdateLayeredWindow。这里改为"自己算好整屏合成结果再整屏显示",
 //! 不依赖窗口透明,行为稳定。
