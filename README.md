@@ -100,6 +100,20 @@ The transition distance depends on the checkerboard cell size and the physical p
 
 This filter is off by default. Enable the `checkerboard` and `blur` filters in the config file to turn it on.
 
+## Filter Shader Distribution
+
+The `checkerboard` filter implements the pattern described in the Eye-Shield paper, whose algorithm is covered by US Patent 12,792,787 B2, assigned to the University of Michigan. That shader is therefore not kept in this repository. The other filters (brightness, blur, pixel) are built in and always available.
+
+`protect.hlsl` is distributed as an asset of each GitHub Release. The repository carries only the general-purpose `blur.hlsl`.
+
+To install the filter shader:
+
+1. Download the shader package attached to the latest Release (`pingfeng-shaders-<version>.zip`).
+2. Extract it into a `shaders` directory next to `pingfeng_native.exe`. The result looks like `shaders\protect.hlsl`, or `shaders\precompiled\protect.dxbc` for the pre-compiled form.
+3. Restart the overlay (the process reads the shader once at startup).
+
+Loading order at startup is: `shaders\precompiled\protect.dxbc` first, then `shaders\protect.hlsl` compiled at runtime. When both are missing the overlay logs `保护滤镜着色器不可用，仅保留调暗层` and keeps every filter except `checkerboard`, which cannot work without the shader.
+
 ## License
 
 This project is licensed under Apache-2.0. See `LICENSE`.

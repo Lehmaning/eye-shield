@@ -18,7 +18,21 @@ pub const FX_CHECKERBOARD: u32 = 2;
 pub const FX_PIXEL: u32 = 4;
 
 const BLUR_SRC: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/shaders/blur.hlsl"));
-const PROTECT_SRC: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/shaders/protect.hlsl"));
+
+/// 保护滤镜着色器（Algorithm 1 棋盘格互补色）的源码与预编译 DXBC 均不在公开仓库内，
+/// 只通过 GitHub Release 分发。运行时按顺序查找：exe 旁的 shaders/precompiled/protect.dxbc
+/// -> 源码目录的 shaders/protect.hlsl。两者都缺则保护滤镜不可用，仅保留调暗层。
+fn shader_source_dir() -> std::path::PathBuf {
+    if let Ok(exe) = std::env::current_exe() {
+        if let Some(parent) = exe.parent() {
+            let p = parent.join("shaders");
+            if p.exists() {
+                return p;
+            }
+        }
+    }
+    std::path::PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/shaders"))
+}
 
 pub struct ProtectParams {
     pub flags: u32,
@@ -59,7 +73,7 @@ pub struct Protector {
     pub w: u32,
     pub h: u32,
     blur_cs: ID3D11ComputeShader,
-    protect_cs: ID3D11ComputeShader,
+    protect_cs: Option<ID3D11ComputeShader>,
     blur_cb: ID3D11Buffer,
     protect_cb: ID3D11Buffer,
     pub src_tex: ID3D11Texture2D,
@@ -116,8 +130,12 @@ impl Protector {
             device.CreateUnorderedAccessView(&out_tex, None, Some(&mut out_uav))?;
 
             let blur_cs = load_shader(&device, "blur", BLUR_SRC)?;
-            let protect_cs = load_shader(&device, "protect", PROTECT_SRC)?;
-            crate::logln!("[protector] 着色器就绪");
+            let protect_cs = load_protection(&device)?;
+            if protect_cs.is_none() {
+                crate::logln!("[protector] 保护滤镜着色器不可用，仅保留调暗层（需从 Release 下载算法着色器）");
+            } else {
+                crate::logln!("[protector] 着色器就绪");
+            }
 
             let cb_desc = D3D11_BUFFER_DESC {
                 ByteWidth: 32,
@@ -208,8 +226,12 @@ impl Protector {
 
     /// 效果管线：src + targ -> out（整屏不透明合成结果），分支由 flags 决定
     unsafe fn protect(&self, p: &ProtectParams) -> Result<()> {
+        let cs = match &self.protect_cs {
+            Some(c) => c,
+            None => return Ok(()),
+        };
         let ctx = &self.context;
-        let _ = ctx.CSSetShader(Some(&self.protect_cs), None);
+        let _ = ctx.CSSetShader(Some(cs), None);
         ctx.CSSetShaderResources(0, Some(&[Some(self.src_srv.clone()), Some(self.targ_srv.clone()), None, None]));
         let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
         ctx.Map(&self.protect_cb, 0, D3D11_MAP_WRITE_DISCARD, 0, Some(&mut mapped))?;
@@ -236,7 +258,12 @@ impl Protector {
         if (p.flags & FX_BLUR) != 0 {
             self.blur(p.sigma)?;
         }
-        self.protect(p)?;
+        if self.protect_cs.is_none() {
+            // 保护滤镜着色器不可用：把原图直通到输出纹理，交给调暗层处理
+            self.context.CopyResource(&self.out_tex, &self.src_tex);
+        } else {
+            self.protect(p)?;
+        }
         Ok(())
     }
 }
@@ -273,6 +300,43 @@ fn load_shader(device: &ID3D11Device, name: &str, src: &str) -> Result<ID3D11Com
         }
     }
     compile_cs(device, src)
+}
+
+/// 加载保护滤镜着色器：算法源码不在公开仓库，运行时按序查找。
+/// 1) exe 旁 shaders/precompiled/protect.dxbc ；2) 源码目录 shaders/protect.hlsl 。
+/// 都缺则返回 Ok(None)，保护滤镜不可用（仅保留调暗层）。
+fn load_protection(device: &ID3D11Device) -> Result<Option<ID3D11ComputeShader>> {
+    let dxbc_path = shader_dir().join("protect.dxbc");
+    if dxbc_path.exists() {
+        match std::fs::read(&dxbc_path) {
+            Ok(bytes) => {
+                let cs = unsafe {
+                    let mut cs: Option<ID3D11ComputeShader> = None;
+                    device.CreateComputeShader(&bytes, None, Some(&mut cs))?;
+                    crate::logln!("[protector] 加载预编译 protect.dxbc（{} 字节）", bytes.len());
+                    cs.unwrap()
+                };
+                return Ok(Some(cs));
+            }
+            Err(e) => {
+                crate::logln!("[protector] 读取 protect.dxbc 失败：{e}，尝试 protect.hlsl 源码");
+            }
+        }
+    }
+    let src_path = shader_source_dir().join("protect.hlsl");
+    if src_path.exists() {
+        match std::fs::read_to_string(&src_path) {
+            Ok(src) => {
+                let cs = compile_cs(device, &src)?;
+                crate::logln!("[protector] 运行时编译 protect.hlsl 成功");
+                return Ok(Some(cs));
+            }
+            Err(e) => {
+                crate::logln!("[protector] 读取 protect.hlsl 失败：{e}");
+            }
+        }
+    }
+    Ok(None)
 }
 
 /// 本机 D3D11CreateDevice(None, ...) 直接报 E_INVALIDARG，必须先枚举 adapter 再传入。
@@ -321,11 +385,19 @@ pub fn precompile_all(dir: &std::path::Path) -> Result<()> {
     unsafe {
         let device = create_device_on_adapter()?;
         std::fs::create_dir_all(dir).map_err(|e| io_err_to_hresult(&e))?;
-        for (name, src) in [("blur", BLUR_SRC), ("protect", PROTECT_SRC)] {
-            let bytes = compile_to_dxbc(&device, src)?;
-            let path = dir.join(format!("{name}.dxbc"));
-            std::fs::write(&path, &bytes).map_err(|e| io_err_to_hresult(&e))?;
-            crate::logln!("[precompile] {name} -> {} ({} 字节)", path.display(), bytes.len());
+        // blur 源码内嵌，总是可编译
+        let blur_bytes = compile_to_dxbc(&device, BLUR_SRC)?;
+        std::fs::write(dir.join("blur.dxbc"), &blur_bytes).map_err(|e| io_err_to_hresult(&e))?;
+        crate::logln!("[precompile] blur -> {} ({} 字节)", dir.join("blur.dxbc").display(), blur_bytes.len());
+        // protect 源码不在公开仓库，仅当本地存在时编译
+        let src_path = shader_source_dir().join("protect.hlsl");
+        if src_path.exists() {
+            let src = std::fs::read_to_string(&src_path).map_err(|e| io_err_to_hresult(&e))?;
+            let bytes = compile_to_dxbc(&device, &src)?;
+            std::fs::write(dir.join("protect.dxbc"), &bytes).map_err(|e| io_err_to_hresult(&e))?;
+            crate::logln!("[precompile] protect -> {} ({} 字节)", dir.join("protect.dxbc").display(), bytes.len());
+        } else {
+            crate::logln!("[precompile] 未找到 protect.hlsl，跳过（算法着色器需从 Release 获取）");
         }
         Ok(())
     }

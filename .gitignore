@@ -3,3 +3,7 @@
 *.bak
 *.bak2
 *.log
+
+# The anti-shoulder-surfing filter shader is distributed through GitHub Releases, not the repository.
+shaders/protect.hlsl
+shaders/precompiled/
